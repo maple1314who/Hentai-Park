@@ -454,6 +454,7 @@ private final class LibraryModel: ObservableObject {
 
 private enum LibraryDestination {
     case authorPlaylists, reverseImage
+    case videoSearch
     case tavernHistory(String)
     case sites, manageSites, localTavern, search, subscriptions, updates(Int64?), rankings, recordings, settings, categories
     case site(InstalledSite)
@@ -468,6 +469,7 @@ private enum LibraryDestination {
     @StateObject private var model = LibraryModel()
     @StateObject private var shelf = ShelfOptions()
     @StateObject private var downloadSelection = DownloadSelection()
+    @StateObject private var videoSearch = VideoSearchController()
     @State private var homeRefresh = 0
     @State private var interactionSources = Set<String>()
     @StateObject private var siteDisplayOrder = SiteDisplayOrder()
@@ -554,7 +556,10 @@ private enum LibraryDestination {
         .onChange(of: downloads.revision) { _ in retry += 1 }
         .onReceive(NotificationCenter.default.publisher(for: .parkFavoritesChanged)) { _ in retry += 1 }
         .onReceive(NotificationCenter.default.publisher(for: .parkHistoryChanged)) { _ in retry += 1 }
-        .onDisappear { model.close() }
+        .onDisappear { model.close(); videoSearch.end() }
+        .onChange(of: videoSearchActive) { active in
+            if !active { videoSearch.end() }
+        }
         #if os(iOS)
         .onAppear { openNotification() }
         .onChange(of: notices.pending) { _ in openNotification() }
@@ -593,7 +598,12 @@ private enum LibraryDestination {
     }
 
     private func choose(_ index: Int) {
-        if index != group { shelf.finishSelection(); downloadSelection.finish(); destination = nil; group = index }
+        if index != group { shelf.finishSelection(); downloadSelection.finish(); videoSearch.end(); destination = nil; group = index }
+    }
+
+    private var videoSearchActive: Bool {
+        if case .videoSearch? = destination { return true }
+        return false
     }
 
     private var selection: Binding<Int> { Binding(get: { group }, set: choose) }
@@ -714,6 +724,7 @@ private enum LibraryDestination {
                 if index == 0 {
                     LazyVGrid(columns: [GridItem(.adaptive(minimum: textSize.isAccessibilityCategory ? 156 : 86))], spacing: 16) {
                         discoveryAction("搜索", "magnifyingglass") { destination = .search }
+                        discoveryAction("搜视频", "film") { destination = .videoSearch }
                         discoveryAction("图片反搜", "photo") { destination = .reverseImage }
                             .accessibilityIdentifier("reverse-image")
                         discoveryAction("浏览历史", "clock") { presentedHistory = .all }
@@ -884,6 +895,10 @@ private enum LibraryDestination {
         } else if case .search? = route.wrappedValue, let session = model.session {
             AggregateSearchPage(session: session, locale: access.locale, incognito: access.privacy?.incognito == true,
                                 tr: access.tr, back: back)
+        } else if case .videoSearch? = route.wrappedValue, let session = model.session, let library = InstalledSources.library {
+            VideoSearchPage(session: session, library: library, locale: access.locale,
+                            incognito: access.privacy?.incognito == true, tr: access.tr,
+                            back: back, controller: videoSearch)
         } else if case .reverseImage? = route.wrappedValue, let session = model.session, let library = InstalledSources.library {
             ReverseImagePage(session: session, library: library, locale: access.locale,
                              incognito: access.privacy?.incognito == true, tr: access.tr, back: back)
@@ -952,6 +967,7 @@ private enum LibraryDestination {
         Binding(get:{historyReader != nil},set:{shown in if !shown{historyReader=nil;historyNovelAnchor=nil}})
     }
     private func leaveChapter() {
+        videoSearch.end()
         if destination != nil { destination = nil; retry += 1 }
     }
 

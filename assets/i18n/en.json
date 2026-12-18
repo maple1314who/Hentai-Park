@@ -2237,5 +2237,18 @@
   "后台自动锁定（秒）": "Background auto-lock (seconds)",
   "PIN 不正确": "Incorrect PIN",
   "不再提示版本降级": "Stop downgrade reminders",
-  "当前版本高于正式版时，不再提示安装较低的正式版本。": "When your installed version is newer than the stable release, do not suggest installing the older stable release."
+  "当前版本高于正式版时，不再提示安装较低的正式版本。": "When your installed version is newer than the stable release, do not suggest installing the older stable release.",
+  "搜视频": "Search videos",
+  "输入关键词后搜索": "Enter a keyword to search",
+  "没有可用的视频站点": "No video sites available",
+  "正在搜索": "Searching",
+  "仍在搜索": "Still searching",
+  "部分结果未加载 · 重试": "Some results didn't load · Retry",
+  "搜索失败 · 重试": "Search failed · Retry",
+  "未找到相关视频": "No matching videos found",
+  "仅预览": "Preview only",
+  "该视频仅提供预览，无法直接播放": "This video is preview-only and can't be played directly",
+  "无法播放": "Can't play",
+  "查看详情": "View details",
+  "{count} 集": "{count} episodes"
 }

@@ -2237,5 +2237,18 @@
   "后台自动锁定（秒）": "Bloqueo automático en segundo plano (segundos)",
   "PIN 不正确": "PIN incorrecto",
   "不再提示版本降级": "No volver a recordar las versiones anteriores",
-  "当前版本高于正式版时，不再提示安装较低的正式版本。": "Cuando tu versión instalada sea más reciente que la estable, no sugieras instalar la versión estable anterior."
+  "当前版本高于正式版时，不再提示安装较低的正式版本。": "Cuando tu versión instalada sea más reciente que la estable, no sugieras instalar la versión estable anterior.",
+  "搜视频": "Buscar vídeos",
+  "输入关键词后搜索": "Introduce una palabra clave para buscar",
+  "没有可用的视频站点": "No hay sitios de vídeo disponibles",
+  "正在搜索": "Buscando",
+  "仍在搜索": "Aún buscando",
+  "部分结果未加载 · 重试": "Algunos resultados no se cargaron · Reintentar",
+  "搜索失败 · 重试": "Error de búsqueda · Reintentar",
+  "未找到相关视频": "No se encontraron vídeos relacionados",
+  "仅预览": "Solo vista previa",
+  "该视频仅提供预览，无法直接播放": "Este vídeo solo está disponible en vista previa y no se puede reproducir directamente",
+  "无法播放": "No se puede reproducir",
+  "查看详情": "Ver detalles",
+  "{count} 集": "{count} episodios"
 }
