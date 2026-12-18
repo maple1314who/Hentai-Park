@@ -10,6 +10,14 @@ prefix="HentaiPark-$name-$number"
 derived="$out/apple-derived"
 mkdir -p "$out/distribution" "$out/apple-payload/Payload"
 
+ios_only=false
+if [[ "${1:-}" == "--ios-only" ]]; then
+  ios_only=true
+elif [[ $# -gt 0 ]]; then
+  echo "用法：package_apple.sh [--ios-only]" >&2
+  exit 2
+fi
+
 build_app() {
   local platform=$1
   shift
@@ -28,16 +36,22 @@ test "$(/usr/libexec/PlistBuddy -c 'Print UIDeviceFamily:1' "$ios/Info.plist")" 
 ditto "$ios" "$out/apple-payload/Payload/HentaiPark.app"
 ditto -c -k --keepParent "$out/apple-payload/Payload" "$out/distribution/$prefix-ios-arm64-unsigned.ipa"
 
-build_app macOS ARCHS='arm64 x86_64' ONLY_ACTIVE_ARCH=NO CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM=
-mac="$derived/Build/Products/Release/HentaiPark.app"
-lipo "$mac/Contents/MacOS/HentaiPark" -verify_arch arm64 x86_64
-codesign --verify --deep --strict "$mac"
-test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$mac/Contents/Info.plist")" = "$name"
-test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleVersion' "$mac/Contents/Info.plist")" = "$number"
-ditto -c -k --keepParent "$mac" "$out/distribution/$prefix-macos-universal-adhoc.zip"
+if [[ "$ios_only" == false ]]; then
+  build_app macOS ARCHS='arm64 x86_64' ONLY_ACTIVE_ARCH=NO CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM=
+  mac="$derived/Build/Products/Release/HentaiPark.app"
+  lipo "$mac/Contents/MacOS/HentaiPark" -verify_arch arm64 x86_64
+  codesign --verify --deep --strict "$mac"
+  test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$mac/Contents/Info.plist")" = "$name"
+  test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleVersion' "$mac/Contents/Info.plist")" = "$number"
+  ditto -c -k --keepParent "$mac" "$out/distribution/$prefix-macos-universal-adhoc.zip"
+fi
 (
   cd "$out/distribution"
-  for package in *.ipa *.zip; do
+  packages=("$prefix-ios-arm64-unsigned.ipa")
+  if [[ "$ios_only" == false ]]; then
+    packages+=("$prefix-macos-universal-adhoc.zip")
+  fi
+  for package in "${packages[@]}"; do
     shasum -a 256 "$package" > "$package.sha256"
   done
 )

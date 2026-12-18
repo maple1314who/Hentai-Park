@@ -1,0 +1,34 @@
+name: iOS unsigned build
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ios-unsigned-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 55
+    defaults:
+      run: {shell: bash}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: clients/web/.nvmrc
+      - name: Build unsigned iOS IPA
+        run: |
+          rustup target add aarch64-apple-ios
+          npm install --global pnpm@10.33.2
+          pnpm --dir clients/web install --frozen-lockfile
+          python3 tools/build_apple_core.py --ios-only
+          bash tools/package_apple.sh --ios-only
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ios-unsigned-ipa
+          path: |
+            test/distribution/*-ios-arm64-unsigned.ipa
+            test/distribution/*-ios-arm64-unsigned.ipa.sha256
+          if-no-files-found: error
+          retention-days: 14

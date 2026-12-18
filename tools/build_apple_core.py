@@ -1,4 +1,4 @@
-"""在 Xcode 主机上构建 iOS 设备、模拟器和 macOS 的匹配绑定及静态库。"""
+"""在 Xcode 主机上构建 iOS 设备、模拟器和 macOS 的匹配绑定及静态库；--ios-only 只构建 iOS 设备。"""
 import os
 import json
 from pathlib import Path
@@ -7,6 +7,7 @@ import plistlib
 import re
 import shutil
 import subprocess
+import sys
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -59,14 +60,15 @@ def verify_resources(resources, bundled):
             raise ValueError(f'应用产物内置资源内容不一致：{name}')
 
 
-def build(stage):
+def build(stage, ios_only=False):
     common = dict(os.environ, CARGO_TARGET_DIR=str(CARGO), IPHONEOS_DEPLOYMENT_TARGET='15.0',
                   MACOSX_DEPLOYMENT_TARGET='12.0')
     bindings = stage / 'bindings'
     headers = stage / 'headers'
     headers.mkdir()
     framework_inputs = []
-    for sdk, targets in SLICES.items():
+    slices = {'iphoneos': SLICES['iphoneos']} if ios_only else SLICES
+    for sdk, targets in slices.items():
         sysroot = subprocess.check_output(['xcrun', '--sdk', sdk, '--show-sdk-path'], text=True).strip()
         libraries = []
         for target in targets:
@@ -108,8 +110,10 @@ def build(stage):
     run('xcodebuild', '-create-xcframework', *framework_inputs, '-output', output)
     # 最终应用目标实际链接相同的 Swift 包；任一平台失败时保留原产物。
     identity = dict(line.split(' = ', 1) for line in apple_identity().splitlines())
-    for platform, sdk, product_directory in (('macOS', 'macosx', 'Debug'), ('iOS', 'iphoneos', 'Debug-iphoneos'),
-                                             ('iOS Simulator', 'iphonesimulator', 'Debug-iphonesimulator')):
+    targets_to_check = (('iOS', 'iphoneos', 'Debug-iphoneos'),) if ios_only else (
+        ('macOS', 'macosx', 'Debug'), ('iOS', 'iphoneos', 'Debug-iphoneos'),
+        ('iOS Simulator', 'iphonesimulator', 'Debug-iphonesimulator'))
+    for platform, sdk, product_directory in targets_to_check:
         derived = stage / ('derived-' + platform.replace(' ', '-'))
         run('xcodebuild', '-project', package / 'Park.xcodeproj', '-scheme', 'HentaiPark',
             '-destination', 'generic/platform=' + platform,
@@ -150,6 +154,10 @@ def build(stage):
 if __name__ == '__main__':
     if platform.system() != 'Darwin':
         raise SystemExit('Apple 目标需要安装 Xcode 的 macOS 主机')
+    args = sys.argv[1:]
+    if any(arg != '--ios-only' for arg in args):
+        raise SystemExit('用法：build_apple_core.py [--ios-only]')
+    ios_only = '--ios-only' in args
     (ROOT / 'build').mkdir(exist_ok=True)
     with tempfile.TemporaryDirectory(dir=ROOT / 'build') as temp:
-        build(Path(temp))
+        build(Path(temp), ios_only=ios_only)
