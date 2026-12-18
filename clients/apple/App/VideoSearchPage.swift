@@ -311,7 +311,7 @@ enum VideoSearchRoute {
 
   @Environment(\.sizeCategory) private var textSize
   @Environment(\.colorScheme) private var scheme
-  @State private var searchFocused = false
+  @FocusState private var searchFocused: Bool
   @State private var previewAlert: PreviewTarget?
   @State private var unavailableMessage: String?
   @State private var opening: Task<Void, Never>?
