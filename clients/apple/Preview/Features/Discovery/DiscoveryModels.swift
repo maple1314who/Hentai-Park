@@ -264,6 +264,11 @@ public protocol DiscoverySearchProvider: Sendable {
     func searchReferences(site: DiscoverySite, query: String) async throws -> [DiscoveryWork]
 }
 
+/// 可选的生命周期扩展：真实提供器在清空、关闭或开始新检索前释放底层站点请求。
+public protocol DiscoverySearchCancelling: Sendable {
+    func cancelPending() async
+}
+
 public struct DiscoverySearchCard: Identifiable, Equatable, Sendable {
     public let key: DiscoveryWorkKey
     public let work: DiscoveryWork

@@ -30,7 +30,10 @@ struct NovelChapterContent: Hashable {
     let title: String?
     let paragraphs: [NovelParagraph]
 
-    init(chapterID: String, title: String? = nil, paragraphs: [NovelParagraph]) {
+    let restoredParagraphID: String?
+
+    init(chapterID: String, title: String? = nil, paragraphs: [NovelParagraph], restoredParagraphID: String? = nil) {
+        self.restoredParagraphID = restoredParagraphID
         self.chapterID = chapterID
         self.title = title
         self.paragraphs = paragraphs

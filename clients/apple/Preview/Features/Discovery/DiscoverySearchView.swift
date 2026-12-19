@@ -2,16 +2,19 @@ import SwiftUI
 
 public struct DiscoverySearchView: View {
     @ObservedObject private var model: DiscoverySearchModel
+    private let showsDemoKeywords: Bool
     private let tr: (String) -> String
     private let onOpen: (DiscoveryOpenRequest) -> Void
     @FocusState private var editing: Bool
 
     public init(
         model: DiscoverySearchModel,
+        showsDemoKeywords: Bool = true,
         tr: @escaping (String) -> String,
         onOpen: @escaping (DiscoveryOpenRequest) -> Void
     ) {
         self.model = model
+        self.showsDemoKeywords = showsDemoKeywords
         self.tr = tr
         self.onOpen = onOpen
     }
@@ -106,7 +109,9 @@ public struct DiscoverySearchView: View {
                     .accessibilityIdentifier("discovery-clear")
                 }
             }
-            demoKeywords
+            if showsDemoKeywords {
+                demoKeywords
+            }
         }
     }
 

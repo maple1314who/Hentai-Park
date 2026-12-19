@@ -28,6 +28,7 @@ public final class DiscoverySearchModel: ObservableObject {
 
     private let sites: [DiscoverySite]
     private let provider: any DiscoverySearchProvider
+    private let cancelling: (any DiscoverySearchCancelling)?
     private let requestTimeout: TimeInterval
     private var epoch = 0
     private var nodeOrder: [String] = []
@@ -35,6 +36,7 @@ public final class DiscoverySearchModel: ObservableObject {
     private var seen: Set<DiscoveryWorkKey> = []
     private var requestTasks: [String: Task<Void, Never>] = [:]
     private var timeoutTasks: [String: Task<Void, Never>] = [:]
+    private var lifecycleTask: Task<Void, Never>?
 
     /// - Parameter requestTimeout: 单节点单页超时。只影响该节点，不中断其它节点。
     public init(
@@ -44,12 +46,14 @@ public final class DiscoverySearchModel: ObservableObject {
     ) {
         self.sites = sites
         self.provider = provider
+        self.cancelling = provider as? any DiscoverySearchCancelling
         self.requestTimeout = max(0.01, requestTimeout)
     }
 
     deinit {
         requestTasks.values.forEach { $0.cancel() }
         timeoutTasks.values.forEach { $0.cancel() }
+        lifecycleTask?.cancel()
     }
 
     public var query: String { committedQuery }
@@ -105,8 +109,23 @@ public final class DiscoverySearchModel: ObservableObject {
         }
         footerState = .searching
         let currentEpoch = epoch
-        for site in eligible {
-            schedule(site: site, page: 1, query: text, epoch: currentEpoch)
+        let cancelThenSchedule = { [weak self] in
+            guard let self, self.epoch == currentEpoch else { return }
+            for site in eligible {
+                self.schedule(site: site, page: 1, query: text, epoch: currentEpoch)
+            }
+        }
+        if let cancelling {
+            let previous = lifecycleTask
+            lifecycleTask = Task {
+                await previous?.value
+                guard !Task.isCancelled else { return }
+                await cancelling.cancelPending()
+                guard !Task.isCancelled else { return }
+                cancelThenSchedule()
+            }
+        } else {
+            cancelThenSchedule()
         }
     }
 
@@ -114,6 +133,7 @@ public final class DiscoverySearchModel: ObservableObject {
     public func clear() {
         epoch += 1
         cancelTasks()
+        cancelProvider()
         draftQuery = ""
         committedQuery = ""
         hasSubmitted = false
@@ -264,6 +284,16 @@ public final class DiscoverySearchModel: ObservableObject {
         timeoutTasks.values.forEach { $0.cancel() }
         requestTasks.removeAll()
         timeoutTasks.removeAll()
+    }
+
+    private func cancelProvider() {
+        guard let cancelling else { return }
+        let previous = lifecycleTask
+        lifecycleTask = Task {
+            await previous?.value
+            guard !Task.isCancelled else { return }
+            await cancelling.cancelPending()
+        }
     }
 
     private func updateFooter() {

@@ -503,32 +503,8 @@ private enum LibraryDestination {
     #endif
 
     var body: some View {
-        GeometryReader { geometry in
-            let fitsColumns = geometry.size.width >= (textSize.isAccessibilityCategory ? 1024 : 740)
-            #if os(iOS)
-            let wide = UIDevice.current.userInterfaceIdiom == .pad && fitsColumns
-            #else
-            let wide = fitsColumns
-            #endif
-            if wide {
-                HStack(spacing: 0) {
-                    if geometry.size.width >= (textSize.isAccessibilityCategory ? 1280 : 1000) {
-                        List {
-                            ForEach(labels.indices, id: \.self) { index in
-                                Button { choose(index) } label: { rootLabel(index) }
-                                    .accessibilityAddTraits(group == index ? [.isSelected] : [])
-                            }
-                        }.listStyle(.sidebar).frame(width: 180)
-                        Divider()
-                    }
-                    VStack(alignment: .leading) {
-                        if geometry.size.width < (textSize.isAccessibilityCategory ? 1280 : 1000) { sectionPicker }
-                        section(group)
-                    }.frame(minWidth: 420, maxWidth: min(520, geometry.size.width * 0.44))
-                    Divider()
-                    detail(showBack: true).frame(maxWidth: .infinity, maxHeight: .infinity)
-                }
-            } else { compact }
+        Group {
+            rustHostShell
         }
         .environmentObject(siteDisplayOrder)
         .sheet(item: $presentedHistory) { scope in
@@ -589,6 +565,88 @@ private enum LibraryDestination {
         #if os(macOS)
         .focusedSceneValue(\.navigateLibrary, choose)
         #endif
+    }
+
+    private var legacyBody: some View {
+        GeometryReader { geometry in
+            let fitsColumns = geometry.size.width >= (textSize.isAccessibilityCategory ? 1024 : 740)
+            #if os(iOS)
+            let wide = UIDevice.current.userInterfaceIdiom == .pad && fitsColumns
+            #else
+            let wide = fitsColumns
+            #endif
+            if wide {
+                HStack(spacing: 0) {
+                    if geometry.size.width >= (textSize.isAccessibilityCategory ? 1280 : 1000) {
+                        List {
+                            ForEach(labels.indices, id: \.self) { index in
+                                Button { choose(index) } label: { rootLabel(index) }
+                                    .accessibilityAddTraits(group == index ? [.isSelected] : [])
+                            }
+                        }.listStyle(.sidebar).frame(width: 180)
+                        Divider()
+                    }
+                    VStack(alignment: .leading) {
+                        if geometry.size.width < (textSize.isAccessibilityCategory ? 1280 : 1000) { sectionPicker }
+                        section(group)
+                    }.frame(minWidth: 420, maxWidth: min(520, geometry.size.width * 0.44))
+                    Divider()
+                    detail(showBack: true).frame(maxWidth: .infinity, maxHeight: .infinity)
+                }
+            } else { compact }
+        }
+    }
+
+    @ViewBuilder private var rustHostShell: some View {
+        if model.failed {
+            VStack(spacing: 12) {
+                Text(access.tr("加载失败"))
+                Button(access.tr("重试")) { retry += 1 }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        } else if let session = model.session {
+            let currentAccess = access
+            ParkRustHostContainer(
+                environment: ParkRustHostEnvironment(
+                    session: session,
+                    sources: InstalledSources.library,
+                    locale: currentAccess.locale,
+                    tr: { key in
+                        let value = currentAccess.tr(key)
+                        if !value.isEmpty && value != key { return value }
+                        return ParkRustHostCopy.shared.tr(key, language: currentAccess.locale)
+                    },
+                    incognito: { currentAccess.privacy?.incognito ?? true }
+                ),
+                legacy: ParkRustHostLegacyViews(
+                    discover: { AnyView(section(0)) },
+                    favorites: { AnyView(section(1)) },
+                    downloads: { AnyView(section(2)) },
+                    search: { back in
+                        AnyView(AggregateSearchPage(
+                            session: session,
+                            locale: currentAccess.locale,
+                            incognito: currentAccess.privacy?.incognito ?? true,
+                            tr: { currentAccess.tr($0) },
+                            back: { back() }
+                        ))
+                    },
+                    settings: { back in
+                        AnyView(AppleSettingsPanel(
+                            access: currentAccess,
+                            session: session,
+                            scheduledBackupFailed: scheduledBackupFailed,
+                            back: { back() }
+                        ))
+                    },
+                    detail: { AnyView(detail(showBack: true)) },
+                    detailActive: destination != nil,
+                    leaveDetail: { leaveChapter() }
+                )
+            )
+        } else {
+            ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
     }
 
     init(access: LibraryAccess, group: Binding<Int>, destination: Binding<LibraryDestination?>) {

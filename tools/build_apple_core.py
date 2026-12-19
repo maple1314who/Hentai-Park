@@ -60,6 +60,28 @@ def verify_resources(resources, bundled):
             raise ValueError(f'应用产物内置资源内容不一致：{name}')
 
 
+def register_apple_ui(root):
+    script = root / 'App/AppleRust/Host/register_sources.py'
+    if not script.is_file():
+        raise RuntimeError('缺少 AppleRust 工程注册脚本')
+    run(sys.executable, str(script), cwd=root)
+
+
+def verify_ui_resources(package, bundle_root):
+    verify_resources(ROOT / 'assets/i18n', bundle_root / 'i18n')
+    verify_resources(ROOT / 'clients/apple/Preview/Features/Gallery/DemoAssets', bundle_root / 'DemoAssets')
+    verify_resources(ROOT / 'clients/apple/Preview/Features/Playback/Samples', bundle_root / 'Samples')
+    for base in (package / 'Preview/Features', package / 'App/AppleRust'):
+        if not base.is_dir():
+            continue
+        for path in sorted(base.rglob('*.json')):
+            if path.parent.name != 'Localization':
+                continue
+            bundled = bundle_root / path.name
+            if not bundled.is_file() or bundled.read_bytes() != path.read_bytes():
+                raise ValueError(f'应用产物内置本地化词表不一致：{path.name}')
+
+
 def build(stage, ios_only=False):
     common = dict(os.environ, CARGO_TARGET_DIR=str(CARGO), IPHONEOS_DEPLOYMENT_TARGET='15.0',
                   MACOSX_DEPLOYMENT_TARGET='12.0')
@@ -92,8 +114,9 @@ def build(stage, ios_only=False):
         fat.parent.mkdir()
         run('xcrun', 'lipo', '-create', *libraries, '-output', fat)
         framework_inputs += ['-library', fat, '-headers', headers]
-    package = stage / 'ParkCore'
-    package.mkdir()
+    register_apple_ui(APPLE)
+    package = stage / 'clients' / 'apple'
+    package.mkdir(parents=True)
     shutil.copyfile(APPLE / 'Package.swift', package / 'Package.swift')
     shutil.copytree(APPLE / 'Sources', package / 'Sources', ignore=shutil.ignore_patterns('park_ffi.swift'))
     swift = package / 'Sources/ParkCore/park_ffi.swift'
@@ -102,10 +125,14 @@ def build(stage, ios_only=False):
     resources = package / 'Generated/ParkSources'
     source_resources(resources)
     version_file = package / 'Generated/BuildVersion.xcconfig'
-    version_file.write_text(apple_identity(), encoding='utf8', newline='\n')
+    with version_file.open('w', encoding='utf8', newline='\n') as f:
+        f.write(apple_identity())
     shutil.copytree(APPLE / 'App', package / 'App')
+    shutil.copytree(APPLE / 'Preview/Features', package / 'Preview/Features')
+    shutil.copytree(ROOT / 'assets/i18n', stage / 'assets/i18n')
     shutil.copytree(APPLE / 'Park.xcodeproj', package / 'Park.xcodeproj', ignore=shutil.ignore_patterns('xcuserdata'))
     shutil.copyfile(APPLE / 'Park.xcconfig', package / 'Park.xcconfig')
+    register_apple_ui(package)
     output = package / 'Generated/park_ffiFFI.xcframework'
     run('xcodebuild', '-create-xcframework', *framework_inputs, '-output', output)
     # 最终应用目标实际链接相同的 Swift 包；任一平台失败时保留原产物。
@@ -123,6 +150,7 @@ def build(stage, ios_only=False):
         contents = app / 'Contents' if platform == 'macOS' else app
         bundled = (contents / 'Resources' if platform == 'macOS' else contents) / 'ParkSources'
         verify_resources(resources, bundled)
+        verify_ui_resources(package, contents / 'Resources' if platform == 'macOS' else contents)
         with (contents / 'Info.plist').open('rb') as info:
             metadata = plistlib.load(info)
         if (metadata['DTPlatformName'] != sdk or metadata['CFBundleIdentifier'] != 'com.hentaipark.hentaiPark'

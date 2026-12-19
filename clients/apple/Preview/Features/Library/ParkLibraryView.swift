@@ -15,6 +15,8 @@ struct ParkLibraryView: View {
     private let onOpen: (ParkOpenRequest) -> Void
     private let onOpenOffline: (ParkOpenRequest) -> Void
     private let showsDemoControls: Bool
+    private let externalHistory: AnyView?
+    private let externalHistoryCount: Int?
 
     @State private var section: ParkLibrarySection
     @State private var alert: ParkLibraryAlert?
@@ -27,7 +29,9 @@ struct ParkLibraryView: View {
         tr: @escaping (String) -> String,
         onOpen: @escaping (ParkOpenRequest) -> Void,
         onOpenOffline: ((ParkOpenRequest) -> Void)? = nil,
-        showsDemoControls: Bool = true
+        showsDemoControls: Bool = true,
+        historyContent: AnyView? = nil,
+        historyCount: Int? = nil
     ) {
         _store = StateObject(wrappedValue: store ?? ParkLibraryStore())
         _section = State(initialValue: initialSection)
@@ -35,7 +39,12 @@ struct ParkLibraryView: View {
         self.onOpen = onOpen
         self.onOpenOffline = onOpenOffline ?? onOpen
         self.showsDemoControls = showsDemoControls
+        self.externalHistory = historyContent
+        self.externalHistoryCount = historyCount
     }
+
+    /// 正式宿主传入真实历史区后，不再显示演示预置历史或“仅在内存”声明。
+    private var usesExternalHistory: Bool { externalHistory != nil }
 
     var body: some View {
         ScrollView {
@@ -90,20 +99,22 @@ struct ParkLibraryView: View {
     private var header: some View {
         HStack(alignment: .top, spacing: 12) {
             VStack(alignment: .leading, spacing: 4) {
-                Text("PARK  /  DEMO")
+                Text(usesExternalHistory ? "PARK  /  LIBRARY" : "PARK  /  DEMO")
                     .font(.caption.weight(.semibold))
                     .tracking(1.4)
                     .foregroundStyle(ParkLibraryPalette.secondaryText(scheme))
                 Text(tr("书库"))
                     .font(.system(size: 32, weight: .bold, design: .serif))
                     .foregroundStyle(ParkLibraryPalette.text(scheme))
-                Text(tr("演示数据") + " · " + tr("仅在内存生效"))
-                    .font(.subheadline)
-                    .foregroundStyle(ParkLibraryPalette.secondaryText(scheme))
-                    .fixedSize(horizontal: false, vertical: true)
+                if !usesExternalHistory {
+                    Text(tr("演示数据") + " · " + tr("仅在内存生效"))
+                        .font(.subheadline)
+                        .foregroundStyle(ParkLibraryPalette.secondaryText(scheme))
+                        .fixedSize(horizontal: false, vertical: true)
+                }
             }
             Spacer(minLength: 8)
-            if showsDemoControls {
+            if showsDemoControls && !usesExternalHistory {
                 demoMenu
             }
         }
@@ -166,7 +177,9 @@ struct ParkLibraryView: View {
 
     private func sectionChip(_ item: ParkLibrarySection) -> some View {
         let selected = section == item
-        let count = store.count(for: item)
+        let count = item == .history && usesExternalHistory
+            ? (externalHistoryCount ?? 0)
+            : store.count(for: item)
         return Button {
             section = item
             noticeKey = nil
@@ -254,13 +267,17 @@ struct ParkLibraryView: View {
                 restoreDemo: restoreDemo
             )
         case .history:
-            ParkLibraryHistorySection(
-                store: store,
-                tr: tr,
-                open: onOpen,
-                confirm: requestConfirm,
-                restoreDemo: restoreDemo
-            )
+            if let externalHistory {
+                externalHistory
+            } else {
+                ParkLibraryHistorySection(
+                    store: store,
+                    tr: tr,
+                    open: onOpen,
+                    confirm: requestConfirm,
+                    restoreDemo: restoreDemo
+                )
+            }
         case .updates:
             ParkLibraryUpdatesSection(
                 store: store,
@@ -296,7 +313,7 @@ struct ParkLibraryView: View {
     }
 
     private var restoreDemo: (() -> Void)? {
-        guard showsDemoControls else { return nil }
+        guard showsDemoControls, !usesExternalHistory else { return nil }
         return {
             store.apply(.full)
             noticeKey = nil

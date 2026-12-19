@@ -327,7 +327,7 @@ private struct GalleryAlbumTile: View {
     }
 
     private var pageBadge: some View {
-        Text(String(format: "%02d", position.albumIndex + 1))
+        Text(String(format: "%02d", position.pageNumber))
             .font(.caption2.weight(.bold).monospacedDigit())
             .foregroundColor(.white)
             .padding(.horizontal, 7)
@@ -337,7 +337,7 @@ private struct GalleryAlbumTile: View {
     }
 
     private var tileAccessibilityLabel: String {
-        let pageText = GalleryCopy.format(tr("第 {value0} 页"), [String(position.albumIndex + 1)])
+        let pageText = GalleryCopy.format(tr("第 {value0} 页"), [String(position.pageNumber)])
         if let title = page.title, !title.isEmpty {
             return "\(title) · \(pageText)"
         }

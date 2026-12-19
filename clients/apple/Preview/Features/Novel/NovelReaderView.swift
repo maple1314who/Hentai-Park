@@ -127,6 +127,7 @@ struct NovelReaderView: View {
                         .frame(maxWidth: .infinity)
                         .padding(.bottom, max(60, bounds.size.height * 0.72))
                     }
+                    .id(activeChapterID)
                     .coordinateSpace(name: NovelReaderView.scrollSpace)
                     .onPreferenceChange(NovelParagraphFramesKey.self) { frames in
                         viewport.frames = frames
@@ -204,6 +205,11 @@ struct NovelReaderView: View {
             }
         }
         .preferredColorScheme(paper.isDark ? .dark : .light)
+        .onReceive(session.$appearance.removeDuplicates().dropFirst()) { _ in
+            guard let anchor = currentAnchor, anchor.chapterID == loadedContent?.chapterID else { return }
+            isRestoringAnchor = true
+            scheduleScroll(NovelScrollRequest(kind: .paragraph(anchor.paragraphID), reason: .appearanceChange))
+        }
         .onChange(of: chapterID) { newValue in
             if let newValue, newValue != activeChapterID {
                 selectChapter(newValue)
@@ -485,7 +491,9 @@ struct NovelReaderView: View {
                 phase = .empty
                 return
             }
-            let restore = session.anchor(bookID: book.id, chapterID: chapterID).flatMap { anchor in
+            let candidate = session.anchor(bookID: book.id, chapterID: chapterID)
+                ?? content.restoredParagraphID.map { NovelAnchor(chapterID: chapterID, paragraphID: $0) }
+            let restore = candidate.flatMap { anchor in
                 content.paragraphs.contains { $0.id == anchor.paragraphID } ? anchor : nil
             }
             let anchor = restore ?? NovelAnchor(chapterID: chapterID, paragraphID: content.paragraphs[0].id)
@@ -574,17 +582,7 @@ struct NovelReaderView: View {
 
     private func applyAppearance(_ next: NovelAppearance) {
         guard next != session.appearance else { return }
-        if let content = loadedContent {
-            isRestoringAnchor = true
-            session.appearance = next
-            let topAnchor = NovelAnchor(chapterID: content.chapterID, paragraphID: content.paragraphs[0].id)
-            let held = currentAnchor ?? topAnchor
-            let targetID = content.paragraphs.contains(where: { $0.id == held.paragraphID })
-                ? held.paragraphID : content.paragraphs[0].id
-            scheduleScroll(NovelScrollRequest(kind: .paragraph(targetID), reason: .appearanceChange))
-        } else {
-            session.appearance = next
-        }
+        session.appearance = next
     }
 
     private func scheduleScroll(_ request: NovelScrollRequest) {
