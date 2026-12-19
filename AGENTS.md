@@ -6,6 +6,10 @@
 - 修改界面时，先读[公共设计准则](docs/DESIGN.md)及对应平台的 [Android](docs/design/ANDROID.md)、[iOS](docs/design/IOS.md)、[Web](docs/design/WEB.md) 或 [Windows](docs/design/WINDOWS.md) 准则。
 - 插件字段、方法和权限见[插件协议](docs/SOURCE_API.md)。新增或大改插件使用[新增站点技能](.agents/skills/add-source/SKILL.md)，实测使用[验证技能](.agents/skills/verify-source/SKILL.md)，发布前使用[发布检查技能](.agents/skills/release-check/SKILL.md)。
 
+## 生产分支
+
+- `feat/apple-preview-baseline` 是生产分支。iPhone 生产包从该分支构建正式 `HentaiPark` 目标，使用 Rust 核心与正式数据，不以 `ParkPreview` 演示包替代。
+
 ## 修改边界
 
 - 修改前检查工作区，保留已有改动。迁移应保全账号、站点会话、书库、进度、配置和下载；备份范围以开发说明为准。

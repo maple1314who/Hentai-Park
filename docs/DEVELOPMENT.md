@@ -27,6 +27,8 @@ gradle -p clients/android :app:assembleRelease
 
 只体验新版 SwiftUI 页面时，使用独立的 [ParkPreview 无 Rust 预览与交接](../clients/apple/Preview/README.md)。预览使用本地样例，不需要生成核心绑定。
 
+iPhone 生产分支是 `feat/apple-preview-baseline`。真机测试使用该分支的 [Apple 设备工作流](../.github/workflows/apple-device.yml) 和 `HentaiPark` Release 目标，不是 `ParkPreview`。首次启动须完成正式应用的年龄确认等设置；发现首页共用预览的三馆布局，站点和书库来自正式 Rust 会话，不需要 Xcode 启动参数。
+
 正式 Apple 工程位于 `clients/apple`。在装有 Xcode 的 macOS 主机运行：
 
 ```sh

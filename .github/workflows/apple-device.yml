@@ -2,13 +2,7 @@ name: Apple Rust UI · iPhone device build
 on:
   workflow_dispatch:
   push:
-    branches: [main]
-    paths:
-      - 'clients/apple/**'
-      - 'native/**'
-      - 'tools/build_apple_core.py'
-      - 'tools/package_apple.sh'
-      - '.github/workflows/apple-device.yml'
+    branches: [feat/apple-preview-baseline]
 permissions:
   contents: read
 concurrency:
@@ -16,6 +10,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   build:
+    if: github.ref == 'refs/heads/feat/apple-preview-baseline'
     runs-on: macos-15-intel
     timeout-minutes: 55
     defaults:
@@ -32,11 +27,23 @@ jobs:
           pnpm --dir clients/web install --frozen-lockfile
           python3 tools/build_apple_core.py --ios-only
           bash tools/package_apple.sh --ios-only
+      - name: Verify and identify the Baseline package
+        working-directory: test/distribution
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          packages=(HentaiPark-*-ios-arm64-unsigned.ipa)
+          test "${#packages[@]}" -eq 1
+          ipa="${packages[0]}"
+          shasum -a 256 -c "$ipa.sha256"
+          output="Baseline-${GITHUB_SHA:0:12}-$ipa"
+          mv "$ipa" "$output"
+          shasum -a 256 "$output" > "$output.sha256"
       - uses: actions/upload-artifact@v4
         with:
-          name: apple-rust-ui-iphone-ipa
+          name: apple-baseline-iphone-${{ github.sha }}
           path: |
-            test/distribution/*-ios-arm64-unsigned.ipa
-            test/distribution/*-ios-arm64-unsigned.ipa.sha256
+            test/distribution/Baseline-*-ios-arm64-unsigned.ipa
+            test/distribution/Baseline-*-ios-arm64-unsigned.ipa.sha256
           if-no-files-found: error
           retention-days: 14
