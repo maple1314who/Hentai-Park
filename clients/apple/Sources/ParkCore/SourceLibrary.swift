@@ -86,6 +86,7 @@ public struct InstalledSite: Identifiable, Sendable {
   }
   public let key: String
   public let name: String?
+  public let enabled: Bool
   public let category: String?
   public let mediaType: String?
   public let browseLayout: String?
@@ -131,6 +132,7 @@ public struct InstalledSite: Identifiable, Sendable {
   fileprivate init(_ site: [String: Any]) throws {
     guard let id = site["key"] as? String, !id.isEmpty else { throw SiteReadError.malformed }
     key = id
+    enabled = site["enabled"] as? Bool != false
     name = site["name"] as? String
     category = site["category"] as? String
     mediaType = site["type"] as? String

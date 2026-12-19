@@ -8,7 +8,7 @@ name=$(sed -n 's/^version=//p' <<< "$version")
 number=$(sed -n 's/^build_number=//p' <<< "$version")
 prefix="HentaiPark-$name-$number"
 derived="$out/apple-derived"
-mkdir -p "$out/distribution" "$out/apple-payload/Payload"
+mkdir -p "$out/distribution"
 
 ios_only=false
 if [[ "${1:-}" == "--ios-only" ]]; then
@@ -33,8 +33,14 @@ test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$ios/Info
 test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleVersion' "$ios/Info.plist")" = "$number"
 test "$(/usr/libexec/PlistBuddy -c 'Print UIDeviceFamily:0' "$ios/Info.plist")" -eq 1
 test "$(/usr/libexec/PlistBuddy -c 'Print UIDeviceFamily:1' "$ios/Info.plist")" -eq 2
-ditto "$ios" "$out/apple-payload/Payload/HentaiPark.app"
-ditto -c -k --keepParent "$out/apple-payload/Payload" "$out/distribution/$prefix-ios-arm64-unsigned.ipa"
+test -s "$ios/ParkSources/index.json"
+test ! -e "$ios/DemoAssets" && test ! -e "$ios/Samples" || { echo "正式包含预览媒体，请使用干净的构建目录" >&2; exit 1; }
+payload=$(mktemp -d "$out/apple-payload.XXXXXX")
+trap 'rm -rf "$payload"' EXIT
+mkdir "$payload/Payload"
+ditto "$ios" "$payload/Payload/HentaiPark.app"
+ditto -c -k --keepParent "$payload/Payload" "$payload/package.ipa"
+mv "$payload/package.ipa" "$out/distribution/$prefix-ios-arm64-unsigned.ipa"
 
 if [[ "$ios_only" == false ]]; then
   build_app macOS ARCHS='arm64 x86_64' ONLY_ACTIVE_ARCH=NO CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM=

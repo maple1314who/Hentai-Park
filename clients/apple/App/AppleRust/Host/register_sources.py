@@ -15,7 +15,6 @@ from pathlib import Path
 APPLE = Path(__file__).resolve().parents[3]
 PROJECT = APPLE / "Park.xcodeproj" / "project.pbxproj"
 I18N_FOLDER = "../../assets/i18n"
-FOLDER_RESOURCES = ("Preview/Features/Gallery/DemoAssets", "Preview/Features/Playback/Samples")
 MODULES = (
     (3, "ParkRustSearch"),
     (4, "ParkRustDetail"),
@@ -25,7 +24,7 @@ MODULES = (
     (8, "ParkRustGallery"),
 )
 MANAGED_PREFIXES = ("App/AppleRust/", "Preview/Features/")
-MANAGED_EXACT = ("App/ParkRewriteShell.swift", I18N_FOLDER, *FOLDER_RESOURCES)
+MANAGED_EXACT = ("App/ParkRewriteShell.swift", I18N_FOLDER)
 
 
 def sha_id(kind: str, relative: str) -> str:
@@ -141,7 +140,6 @@ def desired_resources() -> tuple[list[str], list[str]]:
     i18n = APPLE.parent.parent / "assets" / "i18n"
     if not i18n.is_dir():
         raise SystemExit("缺少 assets/i18n，无法注册共享词表")
-    folder = [I18N_FOLDER] + [item for item in FOLDER_RESOURCES if (APPLE / item).is_dir()]
     files = [relative(path) for path in localization_files()]
     names = {}
     for item in files:
@@ -149,7 +147,7 @@ def desired_resources() -> tuple[list[str], list[str]]:
         if name in names:
             raise SystemExit(f"本地化文件名冲突：{names[name]} 与 {item}")
         names[name] = item
-    return folder, files
+    return [I18N_FOLDER], files
 
 
 def register() -> tuple[int, int, list[str]]:

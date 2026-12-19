@@ -24,6 +24,10 @@ private enum ParkRustHostLayout {
     }
 }
 
+private enum ParkRustDiscoveryLocation {
+    case home, hall(ParkDiscoveryHall), tools
+}
+
 private enum ParkRustHostLibraryTab: Hashable {
     case history, favorites, downloads
 }
@@ -52,6 +56,8 @@ struct ParkRustHostContainer: View {
 struct ParkRustHostView: View {
     @ObservedObject var host: ParkRustHostModel
     let legacy: ParkRustHostLegacyViews
+    @State private var discoveryLocation: ParkRustDiscoveryLocation = .home
+    @Environment(\.scenePhase) private var scenePhase
     @State private var libraryTab: ParkRustHostLibraryTab
     @Environment(\.sizeCategory) private var textSize
 
@@ -96,17 +102,27 @@ struct ParkRustHostView: View {
     private func rootPage(for area: ParkArea) -> some View {
         switch area {
         case .discover:
-            VStack(spacing: 0) {
-                if let home = host.homeContinueView() {
-                    home
-                    Divider()
+            switch discoveryLocation {
+            case .home:
+                ParkDiscoveryHome(tr: host.translate, subtitle: nil, enter: { discoveryLocation = .hall($0) }) {
+                    host.homeContinueView()
+                } more: {
+                    legacy.discoveryLinks { discoveryLocation = .tools }
                 }
-                legacy.discover()
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            case .hall(let hall):
+                ParkRustHallPage(hall: hall, context: host.context,
+                                 isActive: scenePhase == .active && host.area == .discover && !host.hidesNavigation && !legacy.detailActive,
+                                 back: { discoveryLocation = .home }, openSite: legacy.openSite)
+            case .tools:
+                VStack(alignment: .leading, spacing: 0) {
+                    Button { discoveryLocation = .home } label: {
+                        Label(host.translate("返回"), systemImage: "chevron.backward").frame(minHeight: 44)
+                    }
+                    .padding(.horizontal)
+                    .accessibilityIdentifier("park-discovery-tools-back")
+                    legacy.discoveryTools()
+                }
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .accessibilityElement(children: .contain)
-            .accessibilityIdentifier("park-area-discover")
         case .search:
             Group {
                 if let page = host.searchView() {

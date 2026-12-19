@@ -69,8 +69,8 @@ def register_apple_ui(root):
 
 def verify_ui_resources(package, bundle_root):
     verify_resources(ROOT / 'assets/i18n', bundle_root / 'i18n')
-    verify_resources(ROOT / 'clients/apple/Preview/Features/Gallery/DemoAssets', bundle_root / 'DemoAssets')
-    verify_resources(ROOT / 'clients/apple/Preview/Features/Playback/Samples', bundle_root / 'Samples')
+    if any((bundle_root / name).exists() for name in ('DemoAssets', 'Samples')):
+        raise ValueError('正式应用不应包含预览样片或演示图片')
     for base in (package / 'Preview/Features', package / 'App/AppleRust'):
         if not base.is_dir():
             continue

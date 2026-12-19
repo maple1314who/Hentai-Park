@@ -121,6 +121,73 @@ enum ParkShellPalette {
     }
 }
 
+enum ParkDiscoveryHall: String, CaseIterable {
+    case video, novel, image
+
+    var titleKey: String {
+        switch self {
+        case .video: return "视频馆"
+        case .novel: return "小说馆"
+        case .image: return "图片馆"
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .video: return "film"
+        case .novel: return "book"
+        case .image: return "photo.on.rectangle"
+        }
+    }
+}
+
+struct ParkDiscoveryHome<Recent: View, More: View>: View {
+    let tr: (String) -> String
+    let subtitle: String?
+    let enter: (ParkDiscoveryHall) -> Void
+    @ViewBuilder let recent: () -> Recent
+    @ViewBuilder let more: () -> More
+    @ScaledMetric private var columnWidth: CGFloat = 84
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 20) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(tr("发现")).font(.largeTitle.bold())
+                    if let subtitle {
+                        Text(subtitle).font(.subheadline).foregroundStyle(.secondary)
+                    }
+                }
+
+                recent()
+
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: columnWidth), spacing: 10)], spacing: 10) {
+                    ForEach(ParkDiscoveryHall.allCases, id: \.self) { hall in
+                        Button { enter(hall) } label: {
+                            VStack(spacing: 8) {
+                                Image(systemName: hall.symbol).font(.title2)
+                                Text(tr(hall.titleKey)).font(.headline)
+                            }
+                            .frame(maxWidth: .infinity, minHeight: 76)
+                            .padding(.vertical, 4)
+                            .background(ParkShellPalette.chrome, in: RoundedRectangle(cornerRadius: 12))
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityIdentifier("park-hall-" + hall.rawValue)
+                    }
+                }
+
+                more()
+            }
+            .padding()
+            .frame(maxWidth: 720, alignment: .topLeading)
+            .frame(maxWidth: .infinity, alignment: .top)
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("park-area-discover")
+    }
+}
+
 struct ParkRewriteShell<Content: View>: View {
     let wide: Bool
     @Binding var area: ParkArea

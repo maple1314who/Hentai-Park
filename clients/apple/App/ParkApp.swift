@@ -619,7 +619,18 @@ private enum LibraryDestination {
                     incognito: { currentAccess.privacy?.incognito ?? true }
                 ),
                 legacy: ParkRustHostLegacyViews(
-                    discover: { AnyView(section(0)) },
+                    discoveryTools: { AnyView(section(0)) },
+                    discoveryLinks: { tools in
+                        AnyView(VStack(alignment: .leading, spacing: 0) {
+                            Text(currentAccess.tr("更多")).font(.headline).padding(.bottom, 8)
+                            discoveryLink("全部站点", "globe") { destination = .sites }
+                            discoveryLink("排行榜", "chart.bar") { destination = .rankings }
+                            discoveryLink("订阅", "bell") { destination = .subscriptions }
+                            discoveryLink("图片反搜", "photo") { destination = .reverseImage }
+                            discoveryLink("首页兴趣", "square.grid.2x2", action: tools)
+                        })
+                    },
+                    openSite: { destination = .site($0) },
                     favorites: { AnyView(section(1)) },
                     downloads: { AnyView(section(2)) },
                     search: { back in
@@ -708,6 +719,19 @@ private enum LibraryDestination {
         if destination != nil { detail(showBack: true) }
         else { VStack(alignment: .leading) { sectionPicker; section(group) } }
         #endif
+    }
+
+    @ViewBuilder private func discoveryLink(_ title: String, _ symbol: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack {
+                Label(access.tr(title), systemImage: symbol)
+                Spacer()
+                Image(systemName: "chevron.right").font(.caption)
+            }
+            .frame(minHeight: 44).contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        Divider()
     }
 
     private func discoveryAction(_ title: String, _ icon: String, action: @escaping () -> Void) -> some View {

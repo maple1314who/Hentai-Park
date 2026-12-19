@@ -14,7 +14,9 @@ typealias ParkRustHostBackAction = @MainActor () -> Void
 
 @MainActor
 struct ParkRustHostLegacyViews {
-    let discover: @MainActor () -> AnyView
+    let discoveryTools: @MainActor () -> AnyView
+    let discoveryLinks: @MainActor (@escaping ParkRustHostBackAction) -> AnyView
+    let openSite: @MainActor (InstalledSite) -> Void
     let favorites: @MainActor () -> AnyView
     let downloads: @MainActor () -> AnyView
     let search: @MainActor (@escaping ParkRustHostBackAction) -> AnyView

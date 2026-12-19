@@ -95,7 +95,7 @@ struct PreviewAreaRoot: View {
     let tr: (String) -> String
     let open: (ParkOpenRequest) -> Void
     let openOffline: (ParkOpenRequest) -> Void
-    let enterHall: (PreviewHall) -> Void
+    let enterHall: (ParkDiscoveryHall) -> Void
     let openExample: () -> Void
 
     var body: some View {
@@ -126,7 +126,7 @@ struct PreviewRouteView: View {
     let back: () -> Void
 
     var body: some View {
-        if let hall = PreviewHall.allCases.first(where: { $0.route == route }) {
+        if let hall = ParkDiscoveryHall.allCases.first(where: { $0.route == route }) {
             PreviewHallPage(hall: hall, videos: PreviewSearchClip.hallItems, tr: tr, open: open, back: back)
         } else if route == .moduleExample {
             ParkModuleExampleView(items: ParkModuleExampleItem.directory(tr: tr), onOpen: open, onBack: back, tr: tr)
