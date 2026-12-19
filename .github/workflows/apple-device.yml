@@ -1,6 +1,14 @@
-name: iOS unsigned build
+name: Apple Rust UI · iPhone device build
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'clients/apple/**'
+      - 'native/**'
+      - 'tools/build_apple_core.py'
+      - 'tools/package_apple.sh'
+      - '.github/workflows/apple-device.yml'
 permissions:
   contents: read
 concurrency:
@@ -26,7 +34,7 @@ jobs:
           bash tools/package_apple.sh --ios-only
       - uses: actions/upload-artifact@v4
         with:
-          name: ios-unsigned-ipa
+          name: apple-rust-ui-iphone-ipa
           path: |
             test/distribution/*-ios-arm64-unsigned.ipa
             test/distribution/*-ios-arm64-unsigned.ipa.sha256
