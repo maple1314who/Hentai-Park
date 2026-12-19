@@ -25,7 +25,9 @@ gradle -p clients/android :app:assembleRelease
 
 ### iPhone、iPad 与 macOS
 
-Apple 工程位于 `clients/apple`。在装有 Xcode 的 macOS 主机运行：
+只体验新版 SwiftUI 页面时，使用独立的 [ParkPreview 无 Rust 预览与交接](../clients/apple/Preview/README.md)。预览使用本地样例，不需要生成核心绑定。
+
+正式 Apple 工程位于 `clients/apple`。在装有 Xcode 的 macOS 主机运行：
 
 ```sh
 rustup target add aarch64-apple-ios aarch64-apple-ios-sim x86_64-apple-ios aarch64-apple-darwin x86_64-apple-darwin
